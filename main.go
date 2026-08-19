@@ -17,13 +17,19 @@ var webFiles embed.FS
 func main() {
 	port := getenv("PORT", "8080")
 	dataPath := getenv("CRYPTO_GOALS_DATA", "data/goals.json")
+	priceCachePath := getenv("CRYPTO_PRICE_CACHE", "data/prices.json")
 
 	store, err := NewGoalStore(dataPath)
 	if err != nil {
 		log.Fatalf("init store: %v", err)
 	}
 
-	priceService := NewPriceService(&http.Client{Timeout: 12 * time.Second})
+	priceCache, err := NewLastPriceStore(priceCachePath)
+	if err != nil {
+		log.Fatalf("init price cache: %v", err)
+	}
+
+	priceService := NewPriceService(&http.Client{Timeout: 12 * time.Second}, priceCache)
 	server := NewServer(store, priceService)
 
 	staticFS, err := fs.Sub(webFiles, "web")

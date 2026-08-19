@@ -11,7 +11,9 @@ type Goal struct {
 	ID            string    `json:"id"`
 	Ticker        string    `json:"ticker"`
 	Name          string    `json:"name"`
-	CoinGeckoID   string    `json:"coinGeckoId"`
+	CoinGeckoID   string    `json:"coinGeckoId,omitempty"`
+	CoinPaprikaID string    `json:"coinPaprikaId,omitempty"`
+	MarketSymbol  string    `json:"marketSymbol,omitempty"`
 	TargetType    string    `json:"targetType"`
 	TargetAmount  float64   `json:"targetAmount"`
 	CurrentAmount float64   `json:"currentAmount"`
@@ -22,9 +24,13 @@ type Goal struct {
 
 type PricePoint struct {
 	CoinGeckoID       string    `json:"coinGeckoId"`
+	CoinPaprikaID     string    `json:"coinPaprikaId,omitempty"`
+	MarketSymbol      string    `json:"marketSymbol,omitempty"`
+	Source            string    `json:"source,omitempty"`
 	PriceUSD          float64   `json:"priceUsd"`
 	Change24h         *float64  `json:"change24h,omitempty"`
 	LastUpdatedAt     time.Time `json:"lastUpdatedAt"`
+	Stale             bool      `json:"stale,omitempty"`
 	UnavailableReason string    `json:"unavailableReason,omitempty"`
 }
 
@@ -68,4 +74,14 @@ type RatePoint struct {
 	Value     float64   `json:"value"`
 	Source    string    `json:"source"`
 	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+type CoinSearchResult struct {
+	Ticker        string `json:"ticker"`
+	Name          string `json:"name"`
+	CoinGeckoID   string `json:"coinGeckoId,omitempty"`
+	CoinPaprikaID string `json:"coinPaprikaId,omitempty"`
+	MarketSymbol  string `json:"marketSymbol,omitempty"`
+	Source        string `json:"source"`
+	Rank          int    `json:"rank,omitempty"`
 }

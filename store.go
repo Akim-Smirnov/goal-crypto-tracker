@@ -47,6 +47,8 @@ func (s *GoalStore) Create(goal Goal) (Goal, error) {
 	goal.ID = newID()
 	goal.Ticker = normalizeTicker(goal.Ticker)
 	goal.CoinGeckoID = normalizeCoinID(goal.CoinGeckoID)
+	goal.CoinPaprikaID = normalizeCoinID(goal.CoinPaprikaID)
+	goal.MarketSymbol = normalizeMarketSymbol(goal.MarketSymbol, goal.Ticker)
 	goal.CreatedAt = now
 	goal.UpdatedAt = now
 
@@ -73,6 +75,8 @@ func (s *GoalStore) Update(id string, goal Goal) (Goal, error) {
 			goal.ID = id
 			goal.Ticker = normalizeTicker(goal.Ticker)
 			goal.CoinGeckoID = normalizeCoinID(goal.CoinGeckoID)
+			goal.CoinPaprikaID = normalizeCoinID(goal.CoinPaprikaID)
+			goal.MarketSymbol = normalizeMarketSymbol(goal.MarketSymbol, goal.Ticker)
 			goal.CreatedAt = s.goals[i].CreatedAt
 			goal.UpdatedAt = time.Now().UTC()
 			s.goals[i] = goal
@@ -144,9 +148,6 @@ func validateGoal(goal Goal) error {
 	if normalizeTicker(goal.Ticker) == "" {
 		return appError(400, "ticker is required")
 	}
-	if normalizeCoinID(goal.CoinGeckoID) == "" {
-		return appError(400, "CoinGecko ID is required")
-	}
 	if goal.TargetType != TargetTypeCoinAmount && goal.TargetType != TargetTypeMoneyAmount {
 		return appError(400, "unsupported target type")
 	}
@@ -165,6 +166,17 @@ func normalizeTicker(value string) string {
 
 func normalizeCoinID(value string) string {
 	return strings.ToLower(strings.TrimSpace(value))
+}
+
+func normalizeMarketSymbol(value string, ticker string) string {
+	symbol := strings.ToUpper(strings.TrimSpace(value))
+	if symbol == "" {
+		base := normalizeTicker(ticker)
+		if base != "" {
+			return base + "-USDT"
+		}
+	}
+	return symbol
 }
 
 func newID() string {

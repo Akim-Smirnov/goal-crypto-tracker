@@ -23,6 +23,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/goals/", s.handleUpdateGoal)
 	mux.HandleFunc("DELETE /api/goals/", s.handleDeleteGoal)
 	mux.HandleFunc("GET /api/dashboard", s.handleDashboard)
+	mux.HandleFunc("GET /api/coins/search", s.handleSearchCoins)
 }
 
 func (s *Server) handleListGoals(w http.ResponseWriter, r *http.Request) {
@@ -87,6 +88,21 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, dashboard)
+}
+
+func (s *Server) handleSearchCoins(w http.ResponseWriter, r *http.Request) {
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(query) < 2 {
+		writeJSON(w, http.StatusOK, []CoinSearchResult{})
+		return
+	}
+
+	results, err := s.prices.SearchCoins(r.Context(), query)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, results)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
