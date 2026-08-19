@@ -1,0 +1,70 @@
+package main
+
+import "time"
+
+const (
+	TargetTypeCoinAmount  = "coin_amount"
+	TargetTypeMoneyAmount = "money_amount"
+)
+
+type Goal struct {
+	ID            string    `json:"id"`
+	Ticker        string    `json:"ticker"`
+	Name          string    `json:"name"`
+	CoinGeckoID   string    `json:"coinGeckoId"`
+	TargetType    string    `json:"targetType"`
+	TargetAmount  float64   `json:"targetAmount"`
+	CurrentAmount float64   `json:"currentAmount"`
+	Note          string    `json:"note"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
+type PricePoint struct {
+	CoinGeckoID       string    `json:"coinGeckoId"`
+	PriceUSD          float64   `json:"priceUsd"`
+	Change24h         *float64  `json:"change24h,omitempty"`
+	LastUpdatedAt     time.Time `json:"lastUpdatedAt"`
+	UnavailableReason string    `json:"unavailableReason,omitempty"`
+}
+
+type DashboardResponse struct {
+	Goals     []GoalProgress `json:"goals"`
+	Summary   Summary        `json:"summary"`
+	USDToRUB  RatePoint      `json:"usdToRub"`
+	UpdatedAt time.Time      `json:"updatedAt"`
+}
+
+type GoalProgress struct {
+	Goal               Goal       `json:"goal"`
+	Price              PricePoint `json:"price"`
+	TargetCoins        float64    `json:"targetCoins"`
+	CurrentCoins       float64    `json:"currentCoins"`
+	RemainingCoins     float64    `json:"remainingCoins"`
+	TargetUSD          float64    `json:"targetUsd"`
+	CurrentUSD         float64    `json:"currentUsd"`
+	RemainingUSD       float64    `json:"remainingUsd"`
+	TargetRUB          float64    `json:"targetRub"`
+	CurrentRUB         float64    `json:"currentRub"`
+	RemainingRUB       float64    `json:"remainingRub"`
+	ProgressPercent    float64    `json:"progressPercent"`
+	CalculationWarning string     `json:"calculationWarning,omitempty"`
+}
+
+type Summary struct {
+	TotalCurrentUSD      float64 `json:"totalCurrentUsd"`
+	TotalCurrentRUB      float64 `json:"totalCurrentRub"`
+	TotalTargetUSD       float64 `json:"totalTargetUsd"`
+	TotalTargetRUB       float64 `json:"totalTargetRub"`
+	TotalRemainingUSD    float64 `json:"totalRemainingUsd"`
+	TotalRemainingRUB    float64 `json:"totalRemainingRub"`
+	AverageProgress      float64 `json:"averageProgress"`
+	TrackedGoalsCount    int     `json:"trackedGoalsCount"`
+	UnavailableGoalCount int     `json:"unavailableGoalCount"`
+}
+
+type RatePoint struct {
+	Value     float64   `json:"value"`
+	Source    string    `json:"source"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
