@@ -163,6 +163,12 @@ h2 {
   padding: 18px;
 }
 
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .form-header,
 .panel-header {
   display: flex;
@@ -200,6 +206,58 @@ select:focus,
 textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-results {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.search-result:last-child {
+  border-bottom: 0;
+}
+
+.search-result:hover {
+  background: var(--accent-soft);
+}
+
+.search-result strong,
+.search-result small {
+  display: block;
+}
+
+.search-result small,
+.search-result > span:last-child,
+.search-message {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.search-result > span:last-child {
+  flex: 0 0 auto;
+  font-weight: 700;
+}
+
+.search-message {
+  padding: 12px;
 }
 
 .goals-panel {
@@ -268,6 +326,26 @@ textarea:focus {
 .warning {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.price-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.price-meta span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .warning {
@@ -366,6 +444,7 @@ textarea:focus {
 
   .metrics,
   .workspace,
+  .form-grid,
   .goal-stats {
     grid-template-columns: 1fr;
   }

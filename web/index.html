@@ -48,8 +48,14 @@
           </div>
 
           <label>
+            Поиск монеты
+            <input id="coin-search" autocomplete="off" placeholder="Например: MNT, BTC, Mantle" />
+          </label>
+          <div class="search-results hidden" id="coin-search-results"></div>
+
+          <label>
             Тикер
-            <input id="ticker" maxlength="12" placeholder="MNT" required />
+            <input id="ticker" maxlength="16" placeholder="MNT" required />
           </label>
 
           <label>
@@ -57,9 +63,21 @@
             <input id="name" placeholder="Mantle" />
           </label>
 
+          <div class="form-grid">
+            <label>
+              CoinGecko ID
+              <input id="coin-gecko-id" placeholder="mantle" />
+            </label>
+
+            <label>
+              CoinPaprika ID
+              <input id="coin-paprika-id" placeholder="mnt-mantle" />
+            </label>
+          </div>
+
           <label>
-            CoinGecko ID
-            <input id="coin-gecko-id" placeholder="mantle" required />
+            Торговая пара
+            <input id="market-symbol" placeholder="MNT-USDT" />
           </label>
 
           <label>

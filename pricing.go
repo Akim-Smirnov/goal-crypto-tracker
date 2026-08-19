@@ -24,6 +24,7 @@ const (
 	kuCoinTickerURL            = "https://api.kucoin.com/api/v1/market/orderbook/level1"
 	okxTickerURL               = "https://www.okx.com/api/v5/market/ticker"
 	cbrDailyRatesURL           = "https://www.cbr.ru/scripts/XML_daily.asp"
+	cbrDailyJSONURL            = "https://www.cbr-xml-daily.ru/daily_json.js"
 	priceFreshDuration         = 60 * time.Second
 	maxCoinSearchResultsPerAPI = 8
 )
@@ -179,6 +180,20 @@ func (s *PriceService) fetchPriceWithFallback(ctx context.Context, goal Goal, no
 }
 
 func (s *PriceService) fetchUSDToRUB(ctx context.Context) (RatePoint, error) {
+	rate, err := s.fetchUSDToRUBFromCBR(ctx)
+	if err == nil {
+		return rate, nil
+	}
+
+	fallbackRate, fallbackErr := s.fetchUSDToRUBFromDailyJSON(ctx)
+	if fallbackErr == nil {
+		return fallbackRate, nil
+	}
+
+	return RatePoint{}, appError(502, "USD/RUB providers are unavailable")
+}
+
+func (s *PriceService) fetchUSDToRUBFromCBR(ctx context.Context) (RatePoint, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cbrDailyRatesURL, nil)
 	if err != nil {
 		return RatePoint{}, err
@@ -219,6 +234,51 @@ func (s *PriceService) fetchUSDToRUB(ctx context.Context) (RatePoint, error) {
 	}
 
 	return RatePoint{}, appError(502, "USD rate was not found in CBR response")
+}
+
+func (s *PriceService) fetchUSDToRUBFromDailyJSON(ctx context.Context) (RatePoint, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cbrDailyJSONURL, nil)
+	if err != nil {
+		return RatePoint{}, err
+	}
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return RatePoint{}, appError(502, "cannot fetch fallback USD/RUB rate: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return RatePoint{}, appError(502, "fallback USD/RUB source returned status %d", resp.StatusCode)
+	}
+
+	var payload struct {
+		Date   time.Time `json:"Date"`
+		Valute struct {
+			USD struct {
+				Nominal int     `json:"Nominal"`
+				Value   float64 `json:"Value"`
+			} `json:"USD"`
+		} `json:"Valute"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return RatePoint{}, appError(502, "cannot parse fallback USD/RUB response: %v", err)
+	}
+
+	nominal := float64(payload.Valute.USD.Nominal)
+	if nominal <= 0 {
+		nominal = 1
+	}
+	if payload.Valute.USD.Value <= 0 {
+		return RatePoint{}, appError(502, "fallback USD/RUB value is empty")
+	}
+
+	return RatePoint{
+		Value:     payload.Valute.USD.Value / nominal,
+		Source:    "CBR JSON",
+		UpdatedAt: payload.Date.UTC(),
+	}, nil
 }
 
 func (s *PriceService) searchCoinGecko(ctx context.Context, query string) ([]CoinSearchResult, error) {

@@ -1,15 +1,21 @@
 const state = {
   dashboard: null,
   loading: false,
+  searchTimer: null,
+  searchController: null,
 };
 
 const elements = {
   form: document.querySelector("#goal-form"),
   formTitle: document.querySelector("#form-title"),
   goalId: document.querySelector("#goal-id"),
+  coinSearch: document.querySelector("#coin-search"),
+  coinSearchResults: document.querySelector("#coin-search-results"),
   ticker: document.querySelector("#ticker"),
   name: document.querySelector("#name"),
   coinGeckoId: document.querySelector("#coin-gecko-id"),
+  coinPaprikaId: document.querySelector("#coin-paprika-id"),
+  marketSymbol: document.querySelector("#market-symbol"),
   targetType: document.querySelector("#target-type"),
   targetAmount: document.querySelector("#target-amount"),
   currentAmount: document.querySelector("#current-amount"),
@@ -31,6 +37,17 @@ const elements = {
 elements.form.addEventListener("submit", async (event) => {
   event.preventDefault();
   await saveGoal();
+});
+
+elements.coinSearch.addEventListener("input", () => {
+  clearTimeout(state.searchTimer);
+  const query = elements.coinSearch.value.trim();
+  if (query.length < 2) {
+    hideSearchResults();
+    return;
+  }
+  renderSearchMessage("Ищу монету...");
+  state.searchTimer = setTimeout(() => searchCoins(query), 350);
 });
 
 elements.cancelEdit.addEventListener("click", resetForm);
@@ -56,11 +73,36 @@ async function loadDashboard() {
   }
 }
 
+async function searchCoins(query) {
+  if (state.searchController) {
+    state.searchController.abort();
+  }
+
+  state.searchController = new AbortController();
+  try {
+    const response = await fetch(`/api/coins/search?q=${encodeURIComponent(query)}`, {
+      signal: state.searchController.signal,
+    });
+    if (!response.ok) {
+      throw new Error(await readAPIError(response));
+    }
+
+    const results = await response.json();
+    renderSearchResults(results);
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      renderSearchMessage("Поиск сейчас недоступен");
+    }
+  }
+}
+
 async function saveGoal() {
   const payload = {
     ticker: elements.ticker.value,
     name: elements.name.value,
     coinGeckoId: elements.coinGeckoId.value,
+    coinPaprikaId: elements.coinPaprikaId.value,
+    marketSymbol: elements.marketSymbol.value,
     targetType: elements.targetType.value,
     targetAmount: Number(elements.targetAmount.value),
     currentAmount: Number(elements.currentAmount.value),
@@ -113,15 +155,19 @@ function editGoal(id) {
 
   const goal = item.goal;
   elements.goalId.value = goal.id;
+  elements.coinSearch.value = "";
   elements.ticker.value = goal.ticker;
   elements.name.value = goal.name;
-  elements.coinGeckoId.value = goal.coinGeckoId;
+  elements.coinGeckoId.value = goal.coinGeckoId || "";
+  elements.coinPaprikaId.value = goal.coinPaprikaId || "";
+  elements.marketSymbol.value = goal.marketSymbol || "";
   elements.targetType.value = goal.targetType;
   elements.targetAmount.value = goal.targetAmount;
   elements.currentAmount.value = goal.currentAmount;
   elements.note.value = goal.note;
   elements.formTitle.textContent = "Редактировать цель";
   elements.cancelEdit.classList.remove("hidden");
+  hideSearchResults();
   elements.ticker.focus();
 }
 
@@ -130,6 +176,17 @@ function resetForm() {
   elements.goalId.value = "";
   elements.formTitle.textContent = "Новая цель";
   elements.cancelEdit.classList.add("hidden");
+  hideSearchResults();
+}
+
+function selectCoin(result) {
+  elements.ticker.value = result.ticker || "";
+  elements.name.value = result.name || "";
+  elements.coinGeckoId.value = result.coinGeckoId || "";
+  elements.coinPaprikaId.value = result.coinPaprikaId || "";
+  elements.marketSymbol.value = result.marketSymbol || `${result.ticker}-USDT`;
+  elements.coinSearch.value = `${result.name} (${result.ticker})`;
+  hideSearchResults();
 }
 
 function renderDashboard() {
@@ -146,7 +203,7 @@ function renderDashboard() {
   elements.summaryCount.textContent = `${dashboard.summary.trackedGoalsCount} целей`;
   elements.summaryRate.textContent = formatRUB(dashboard.usdToRub.value);
   elements.summaryUpdated.textContent = dashboard.usdToRub.updatedAt
-    ? `ЦБ РФ: ${formatDate(dashboard.usdToRub.updatedAt)}`
+    ? `${dashboard.usdToRub.source || "Курс"}: ${formatDate(dashboard.usdToRub.updatedAt)}`
     : "курс не загружен";
 
   if (dashboard.warnings?.length > 0) {
@@ -171,8 +228,43 @@ function renderDashboard() {
   });
 }
 
+function renderSearchResults(results) {
+  if (!Array.isArray(results) || results.length === 0) {
+    renderSearchMessage("Ничего не найдено");
+    return;
+  }
+
+  elements.coinSearchResults.innerHTML = results.slice(0, 10).map((result, index) => `
+    <button class="search-result" data-search-result="${index}" type="button">
+      <span>
+        <strong>${escapeHTML(result.name || result.ticker)}</strong>
+        <small>${escapeHTML(result.ticker)} · ${escapeHTML(result.source)}</small>
+      </span>
+      <span>${escapeHTML(result.marketSymbol || "")}</span>
+    </button>
+  `).join("");
+
+  elements.coinSearchResults.classList.remove("hidden");
+  elements.coinSearchResults.querySelectorAll("[data-search-result]").forEach((button) => {
+    button.addEventListener("click", () => selectCoin(results[Number(button.dataset.searchResult)]));
+  });
+}
+
+function renderSearchMessage(message) {
+  elements.coinSearchResults.innerHTML = `<div class="search-message">${escapeHTML(message)}</div>`;
+  elements.coinSearchResults.classList.remove("hidden");
+}
+
+function hideSearchResults() {
+  elements.coinSearchResults.innerHTML = "";
+  elements.coinSearchResults.classList.add("hidden");
+}
+
 function renderGoal(item) {
   const goal = item.goal;
+  const sourceLabel = item.price.source
+    ? `${item.price.source}${item.price.stale ? " · кеш" : ""}`
+    : "нет цены";
   const targetLabel = goal.targetType === "money_amount"
     ? `${formatUSD(item.targetUsd)} в ${goal.ticker}`
     : `${formatCoin(item.targetCoins)} ${goal.ticker}`;
@@ -189,6 +281,11 @@ function renderGoal(item) {
               <h3>${title}</h3>
               <p>Цель: ${targetLabel}</p>
             </div>
+          </div>
+          <div class="price-meta">
+            <span>${formatUSD(item.price.priceUsd)} за монету</span>
+            <span>${escapeHTML(sourceLabel)}</span>
+            ${item.price.marketSymbol ? `<span>${escapeHTML(item.price.marketSymbol)}</span>` : ""}
           </div>
           ${goal.note ? `<p class="note">${escapeHTML(goal.note)}</p>` : ""}
           ${warning ? `<p class="warning">${escapeHTML(warning)}</p>` : ""}
