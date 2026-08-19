@@ -9,12 +9,13 @@ import (
 )
 
 type Server struct {
-	store  *GoalStore
-	prices *PriceService
+	store   *GoalStore
+	prices  *PriceService
+	history *HistoryStore
 }
 
-func NewServer(store *GoalStore, prices *PriceService) *Server {
-	return &Server{store: store, prices: prices}
+func NewServer(store *GoalStore, prices *PriceService, history *HistoryStore) *Server {
+	return &Server{store: store, prices: prices, history: history}
 }
 
 func (s *Server) RegisterRoutes(mux *http.ServeMux) {
@@ -24,6 +25,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/goals/", s.handleDeleteGoal)
 	mux.HandleFunc("GET /api/dashboard", s.handleDashboard)
 	mux.HandleFunc("GET /api/coins/search", s.handleSearchCoins)
+	mux.HandleFunc("GET /api/history", s.handleHistory)
 }
 
 func (s *Server) handleListGoals(w http.ResponseWriter, r *http.Request) {
@@ -87,7 +89,15 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	if err := s.history.RecordDashboard(dashboard); err != nil {
+		dashboard.Warnings = append(dashboard.Warnings, "history was not saved")
+	}
 	writeJSON(w, http.StatusOK, dashboard)
+}
+
+func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
+	goalID := strings.TrimSpace(r.URL.Query().Get("goalId"))
+	writeJSON(w, http.StatusOK, s.history.List(goalID))
 }
 
 func (s *Server) handleSearchCoins(w http.ResponseWriter, r *http.Request) {

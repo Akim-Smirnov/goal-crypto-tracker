@@ -18,6 +18,7 @@ func main() {
 	port := getenv("PORT", "8080")
 	dataPath := getenv("CRYPTO_GOALS_DATA", "data/goals.json")
 	priceCachePath := getenv("CRYPTO_PRICE_CACHE", "data/prices.json")
+	historyPath := getenv("CRYPTO_HISTORY_DATA", "data/history.json")
 
 	store, err := NewGoalStore(dataPath)
 	if err != nil {
@@ -29,8 +30,13 @@ func main() {
 		log.Fatalf("init price cache: %v", err)
 	}
 
+	historyStore, err := NewHistoryStore(historyPath)
+	if err != nil {
+		log.Fatalf("init history store: %v", err)
+	}
+
 	priceService := NewPriceService(&http.Client{Timeout: 12 * time.Second}, priceCache)
-	server := NewServer(store, priceService)
+	server := NewServer(store, priceService, historyStore)
 
 	staticFS, err := fs.Sub(webFiles, "web")
 	if err != nil {

@@ -85,3 +85,19 @@ type CoinSearchResult struct {
 	Source        string `json:"source"`
 	Rank          int    `json:"rank,omitempty"`
 }
+
+type ProgressSnapshot struct {
+	ID              string    `json:"id"`
+	GoalID          string    `json:"goalId"`
+	Ticker          string    `json:"ticker"`
+	PriceSource     string    `json:"priceSource,omitempty"`
+	PriceUSD        float64   `json:"priceUsd"`
+	CurrentCoins    float64   `json:"currentCoins"`
+	TargetCoins     float64   `json:"targetCoins"`
+	CurrentUSD      float64   `json:"currentUsd"`
+	CurrentRUB      float64   `json:"currentRub"`
+	RemainingUSD    float64   `json:"remainingUsd"`
+	RemainingRUB    float64   `json:"remainingRub"`
+	ProgressPercent float64   `json:"progressPercent"`
+	CreatedAt       time.Time `json:"createdAt"`
+}
