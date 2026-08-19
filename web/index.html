@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crypto Goals Dashboard</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="topbar" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Локальный трекер</p>
+          <h1 id="page-title">Crypto Goals Dashboard</h1>
+        </div>
+        <button class="primary-button" id="refresh-button" type="button">Обновить цены</button>
+      </section>
+
+      <section class="metrics" aria-label="Сводка портфеля">
+        <article class="metric">
+          <span>Портфель</span>
+          <strong id="summary-current">$0</strong>
+          <small id="summary-current-rub">0 ₽</small>
+        </article>
+        <article class="metric">
+          <span>Осталось до целей</span>
+          <strong id="summary-remaining">$0</strong>
+          <small id="summary-remaining-rub">0 ₽</small>
+        </article>
+        <article class="metric">
+          <span>Средний прогресс</span>
+          <strong id="summary-progress">0%</strong>
+          <small id="summary-count">0 целей</small>
+        </article>
+        <article class="metric">
+          <span>USD/RUB</span>
+          <strong id="summary-rate">0 ₽</strong>
+          <small id="summary-updated">нет данных</small>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <form class="goal-form" id="goal-form">
+          <input id="goal-id" type="hidden" />
+          <div class="form-header">
+            <h2 id="form-title">Новая цель</h2>
+            <button class="ghost-button hidden" id="cancel-edit-button" type="button">Сбросить</button>
+          </div>
+
+          <label>
+            Тикер
+            <input id="ticker" maxlength="12" placeholder="MNT" required />
+          </label>
+
+          <label>
+            Название
+            <input id="name" placeholder="Mantle" />
+          </label>
+
+          <label>
+            CoinGecko ID
+            <input id="coin-gecko-id" placeholder="mantle" required />
+          </label>
+
+          <label>
+            Тип цели
+            <select id="target-type">
+              <option value="coin_amount">Количество монет</option>
+              <option value="money_amount">Сумма в USD</option>
+            </select>
+          </label>
+
+          <label>
+            Цель
+            <input id="target-amount" min="0" step="any" type="number" placeholder="10000" required />
+          </label>
+
+          <label>
+            Уже есть монет
+            <input id="current-amount" min="0" step="any" type="number" placeholder="2400" required />
+          </label>
+
+          <label>
+            Заметка
+            <textarea id="note" rows="3" placeholder="Например: долгосрочная цель"></textarea>
+          </label>
+
+          <button class="primary-button wide" type="submit">Сохранить цель</button>
+        </form>
+
+        <section class="goals-panel" aria-labelledby="goals-title">
+          <div class="panel-header">
+            <div>
+              <h2 id="goals-title">Цели</h2>
+              <p id="status-line">Загрузка...</p>
+            </div>
+          </div>
+          <div class="goals-list" id="goals-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
