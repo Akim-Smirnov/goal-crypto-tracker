@@ -66,6 +66,27 @@ func TestBuildGoalProgressCapsCompletedGoal(t *testing.T) {
 	assertClose(t, progress.ProgressPercent, 100)
 }
 
+func TestBuildGoalProgressKeepsUSDWhenRubRateUnavailable(t *testing.T) {
+	goal := Goal{
+		Ticker:        "ETH",
+		CoinGeckoID:   "ethereum",
+		TargetType:    TargetTypeMoneyAmount,
+		TargetAmount:  1000,
+		CurrentAmount: 0.25,
+	}
+	price := PricePoint{CoinGeckoID: "ethereum", PriceUSD: 2000, LastUpdatedAt: time.Now()}
+	rate := RatePoint{Value: 0}
+
+	progress := BuildGoalProgress(goal, price, rate)
+
+	assertClose(t, progress.CurrentUSD, 500)
+	assertClose(t, progress.RemainingUSD, 500)
+	assertClose(t, progress.CurrentRUB, 0)
+	if progress.CalculationWarning == "" {
+		t.Fatal("expected warning when USD/RUB rate is unavailable")
+	}
+}
+
 func TestBuildSummarySkipsUnavailablePrices(t *testing.T) {
 	items := []GoalProgress{
 		{

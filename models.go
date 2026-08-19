@@ -33,6 +33,7 @@ type DashboardResponse struct {
 	Summary   Summary        `json:"summary"`
 	USDToRUB  RatePoint      `json:"usdToRub"`
 	UpdatedAt time.Time      `json:"updatedAt"`
+	Warnings  []string       `json:"warnings,omitempty"`
 }
 
 type GoalProgress struct {

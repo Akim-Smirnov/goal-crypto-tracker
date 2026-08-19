@@ -15,7 +15,9 @@ func BuildGoalProgress(goal Goal, price PricePoint, usdToRub RatePoint) GoalProg
 	}
 
 	progress.CurrentUSD = goal.CurrentAmount * price.PriceUSD
-	progress.CurrentRUB = progress.CurrentUSD * usdToRub.Value
+	if usdToRub.Value > 0 {
+		progress.CurrentRUB = progress.CurrentUSD * usdToRub.Value
+	}
 
 	switch goal.TargetType {
 	case TargetTypeCoinAmount:
@@ -30,8 +32,12 @@ func BuildGoalProgress(goal Goal, price PricePoint, usdToRub RatePoint) GoalProg
 		progress.RemainingCoins = progress.RemainingUSD / price.PriceUSD
 	}
 
-	progress.TargetRUB = progress.TargetUSD * usdToRub.Value
-	progress.RemainingRUB = progress.RemainingUSD * usdToRub.Value
+	if usdToRub.Value > 0 {
+		progress.TargetRUB = progress.TargetUSD * usdToRub.Value
+		progress.RemainingRUB = progress.RemainingUSD * usdToRub.Value
+	} else {
+		progress.CalculationWarning = "USD/RUB rate is unavailable"
+	}
 	progress.ProgressPercent = boundedPercent(progress.CurrentUSD, progress.TargetUSD)
 	return progress
 }

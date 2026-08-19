@@ -1,4 +1,4 @@
 .gocache/
 .gotelemetry/
-data/goals.json
-data/goals.json.tmp
+data/*.json
+data/*.json.tmp

@@ -149,7 +149,9 @@ function renderDashboard() {
     ? `ЦБ РФ: ${formatDate(dashboard.usdToRub.updatedAt)}`
     : "курс не загружен";
 
-  if (dashboard.summary.unavailableGoalCount > 0) {
+  if (dashboard.warnings?.length > 0) {
+    renderStatus(dashboard.warnings.join("; "));
+  } else if (dashboard.summary.unavailableGoalCount > 0) {
     renderStatus(`Есть цели без цены: ${dashboard.summary.unavailableGoalCount}`);
   } else {
     renderStatus(`Обновлено: ${formatDateTime(dashboard.updatedAt)}`);

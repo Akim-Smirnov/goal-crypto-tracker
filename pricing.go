@@ -37,10 +37,7 @@ func NewPriceService(client *http.Client) *PriceService {
 
 func (s *PriceService) BuildDashboard(ctx context.Context, goals []Goal, now time.Time) (DashboardResponse, error) {
 	coinIDs := uniqueCoinIDs(goals)
-	prices, rate, err := s.fetchMarketData(ctx, coinIDs, now)
-	if err != nil {
-		return DashboardResponse{}, err
-	}
+	prices, rate, warnings := s.fetchMarketData(ctx, coinIDs, now)
 
 	progress := make([]GoalProgress, 0, len(goals))
 	for _, goal := range goals {
@@ -59,10 +56,11 @@ func (s *PriceService) BuildDashboard(ctx context.Context, goals []Goal, now tim
 		Summary:   BuildSummary(progress),
 		USDToRUB:  rate,
 		UpdatedAt: now,
+		Warnings:  warnings,
 	}, nil
 }
 
-func (s *PriceService) fetchMarketData(ctx context.Context, coinIDs []string, now time.Time) (map[string]PricePoint, RatePoint, error) {
+func (s *PriceService) fetchMarketData(ctx context.Context, coinIDs []string, now time.Time) (map[string]PricePoint, RatePoint, []string) {
 	cacheKey := strings.Join(coinIDs, ",")
 
 	s.mu.Lock()
@@ -74,26 +72,31 @@ func (s *PriceService) fetchMarketData(ctx context.Context, coinIDs []string, no
 	}
 	s.mu.Unlock()
 
+	var warnings []string
 	prices, err := s.fetchCryptoPrices(ctx, coinIDs)
 	if err != nil {
-		return nil, RatePoint{}, err
+		warnings = append(warnings, "Не удалось загрузить цены CoinGecko")
+		prices = map[string]PricePoint{}
 	}
 
 	rate, err := s.fetchUSDToRUB(ctx)
 	if err != nil {
-		return nil, RatePoint{}, err
+		warnings = append(warnings, "Не удалось загрузить курс USD/RUB")
+		rate = RatePoint{Source: "CBR", UpdatedAt: now}
 	}
 
-	s.mu.Lock()
-	s.cache = priceCache{
-		coinIDs:  cacheKey,
-		prices:   clonePrices(prices),
-		rate:     rate,
-		cachedAt: now,
+	if len(warnings) == 0 {
+		s.mu.Lock()
+		s.cache = priceCache{
+			coinIDs:  cacheKey,
+			prices:   clonePrices(prices),
+			rate:     rate,
+			cachedAt: now,
+		}
+		s.mu.Unlock()
 	}
-	s.mu.Unlock()
 
-	return prices, rate, nil
+	return prices, rate, warnings
 }
 
 func (s *PriceService) fetchCryptoPrices(ctx context.Context, coinIDs []string) (map[string]PricePoint, error) {
