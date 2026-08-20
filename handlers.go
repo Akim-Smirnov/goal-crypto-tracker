@@ -9,13 +9,14 @@ import (
 )
 
 type Server struct {
-	store   *GoalStore
-	prices  *PriceService
-	history *HistoryStore
+	store     *GoalStore
+	prices    *PriceService
+	history   *HistoryStore
+	purchases *PurchaseStore
 }
 
-func NewServer(store *GoalStore, prices *PriceService, history *HistoryStore) *Server {
-	return &Server{store: store, prices: prices, history: history}
+func NewServer(store *GoalStore, prices *PriceService, history *HistoryStore, purchases *PurchaseStore) *Server {
+	return &Server{store: store, prices: prices, history: history, purchases: purchases}
 }
 
 func (s *Server) RegisterRoutes(mux *http.ServeMux) {
@@ -26,6 +27,10 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/dashboard", s.handleDashboard)
 	mux.HandleFunc("GET /api/coins/search", s.handleSearchCoins)
 	mux.HandleFunc("GET /api/history", s.handleHistory)
+	mux.HandleFunc("GET /api/purchases", s.handleListPurchases)
+	mux.HandleFunc("POST /api/purchases", s.handleCreatePurchase)
+	mux.HandleFunc("PUT /api/purchases/", s.handleUpdatePurchase)
+	mux.HandleFunc("DELETE /api/purchases/", s.handleDeletePurchase)
 }
 
 func (s *Server) handleListGoals(w http.ResponseWriter, r *http.Request) {
@@ -89,6 +94,8 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	dashboard.Goals = AddInvestmentStats(dashboard.Goals, s.purchases.List(""), dashboard.USDToRUB)
+	dashboard.Summary = BuildSummary(dashboard.Goals)
 	if err := s.history.RecordDashboard(dashboard); err != nil {
 		dashboard.Warnings = append(dashboard.Warnings, "history was not saved")
 	}
@@ -113,6 +120,69 @@ func (s *Server) handleSearchCoins(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, results)
+}
+
+func (s *Server) handleListPurchases(w http.ResponseWriter, r *http.Request) {
+	goalID := strings.TrimSpace(r.URL.Query().Get("goalId"))
+	writeJSON(w, http.StatusOK, s.purchases.List(goalID))
+}
+
+func (s *Server) handleCreatePurchase(w http.ResponseWriter, r *http.Request) {
+	var purchase Purchase
+	if err := json.NewDecoder(r.Body).Decode(&purchase); err != nil {
+		writeError(w, appError(400, "invalid JSON body"))
+		return
+	}
+	if purchase.GoalID == "" || !s.store.Exists(purchase.GoalID) {
+		writeError(w, appError(400, "known goal id is required"))
+		return
+	}
+
+	created, err := s.purchases.Create(purchase)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, created)
+}
+
+func (s *Server) handleUpdatePurchase(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimPrefix(r.URL.Path, "/api/purchases/")
+	if id == "" {
+		writeError(w, appError(400, "purchase id is required"))
+		return
+	}
+
+	var purchase Purchase
+	if err := json.NewDecoder(r.Body).Decode(&purchase); err != nil {
+		writeError(w, appError(400, "invalid JSON body"))
+		return
+	}
+	if purchase.GoalID == "" || !s.store.Exists(purchase.GoalID) {
+		writeError(w, appError(400, "known goal id is required"))
+		return
+	}
+
+	updated, err := s.purchases.Update(id, purchase)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Server) handleDeletePurchase(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimPrefix(r.URL.Path, "/api/purchases/")
+	if id == "" {
+		writeError(w, appError(400, "purchase id is required"))
+		return
+	}
+
+	if err := s.purchases.Delete(id); err != nil {
+		writeError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

@@ -38,6 +38,18 @@ func (s *GoalStore) List() []Goal {
 	return goals
 }
 
+func (s *GoalStore) Exists(id string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	for _, goal := range s.goals {
+		if goal.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *GoalStore) Create(goal Goal) (Goal, error) {
 	if err := validateGoal(goal); err != nil {
 		return Goal{}, err

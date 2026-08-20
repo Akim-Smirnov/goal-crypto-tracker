@@ -43,19 +43,20 @@ type DashboardResponse struct {
 }
 
 type GoalProgress struct {
-	Goal               Goal       `json:"goal"`
-	Price              PricePoint `json:"price"`
-	TargetCoins        float64    `json:"targetCoins"`
-	CurrentCoins       float64    `json:"currentCoins"`
-	RemainingCoins     float64    `json:"remainingCoins"`
-	TargetUSD          float64    `json:"targetUsd"`
-	CurrentUSD         float64    `json:"currentUsd"`
-	RemainingUSD       float64    `json:"remainingUsd"`
-	TargetRUB          float64    `json:"targetRub"`
-	CurrentRUB         float64    `json:"currentRub"`
-	RemainingRUB       float64    `json:"remainingRub"`
-	ProgressPercent    float64    `json:"progressPercent"`
-	CalculationWarning string     `json:"calculationWarning,omitempty"`
+	Goal               Goal            `json:"goal"`
+	Price              PricePoint      `json:"price"`
+	Investment         InvestmentStats `json:"investment"`
+	TargetCoins        float64         `json:"targetCoins"`
+	CurrentCoins       float64         `json:"currentCoins"`
+	RemainingCoins     float64         `json:"remainingCoins"`
+	TargetUSD          float64         `json:"targetUsd"`
+	CurrentUSD         float64         `json:"currentUsd"`
+	RemainingUSD       float64         `json:"remainingUsd"`
+	TargetRUB          float64         `json:"targetRub"`
+	CurrentRUB         float64         `json:"currentRub"`
+	RemainingRUB       float64         `json:"remainingRub"`
+	ProgressPercent    float64         `json:"progressPercent"`
+	CalculationWarning string          `json:"calculationWarning,omitempty"`
 }
 
 type Summary struct {
@@ -65,6 +66,11 @@ type Summary struct {
 	TotalTargetRUB       float64 `json:"totalTargetRub"`
 	TotalRemainingUSD    float64 `json:"totalRemainingUsd"`
 	TotalRemainingRUB    float64 `json:"totalRemainingRub"`
+	TotalInvestedUSD     float64 `json:"totalInvestedUsd"`
+	TotalInvestedRUB     float64 `json:"totalInvestedRub"`
+	TotalPnLUSD          float64 `json:"totalPnlUsd"`
+	TotalPnLRUB          float64 `json:"totalPnlRub"`
+	TotalPnLPercent      float64 `json:"totalPnlPercent"`
 	AverageProgress      float64 `json:"averageProgress"`
 	TrackedGoalsCount    int     `json:"trackedGoalsCount"`
 	UnavailableGoalCount int     `json:"unavailableGoalCount"`
@@ -100,4 +106,30 @@ type ProgressSnapshot struct {
 	RemainingRUB    float64   `json:"remainingRub"`
 	ProgressPercent float64   `json:"progressPercent"`
 	CreatedAt       time.Time `json:"createdAt"`
+}
+
+type Purchase struct {
+	ID          string    `json:"id"`
+	GoalID      string    `json:"goalId"`
+	Ticker      string    `json:"ticker"`
+	AmountCoins float64   `json:"amountCoins"`
+	PriceUSD    float64   `json:"priceUsd"`
+	FeeUSD      float64   `json:"feeUsd"`
+	Note        string    `json:"note"`
+	PurchasedAt time.Time `json:"purchasedAt"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
+type InvestmentStats struct {
+	PurchaseCount        int     `json:"purchaseCount"`
+	TotalPurchasedCoins  float64 `json:"totalPurchasedCoins"`
+	TotalInvestedUSD     float64 `json:"totalInvestedUsd"`
+	TotalInvestedRUB     float64 `json:"totalInvestedRub"`
+	AverageEntryUSD      float64 `json:"averageEntryUsd"`
+	CurrentValueUSD      float64 `json:"currentValueUsd"`
+	CurrentValueRUB      float64 `json:"currentValueRub"`
+	UnrealizedPnLUSD     float64 `json:"unrealizedPnlUsd"`
+	UnrealizedPnLRUB     float64 `json:"unrealizedPnlRub"`
+	UnrealizedPnLPercent float64 `json:"unrealizedPnlPercent"`
 }

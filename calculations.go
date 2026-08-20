@@ -58,10 +58,56 @@ func BuildSummary(progress []GoalProgress) Summary {
 		summary.TotalTargetRUB += item.TargetRUB
 		summary.TotalRemainingUSD += item.RemainingUSD
 		summary.TotalRemainingRUB += item.RemainingRUB
+		summary.TotalInvestedUSD += item.Investment.TotalInvestedUSD
+		summary.TotalInvestedRUB += item.Investment.TotalInvestedRUB
+		summary.TotalPnLUSD += item.Investment.UnrealizedPnLUSD
+		summary.TotalPnLRUB += item.Investment.UnrealizedPnLRUB
 	}
 
 	summary.AverageProgress = boundedPercent(summary.TotalCurrentUSD, summary.TotalTargetUSD)
+	summary.TotalPnLPercent = signedPercent(summary.TotalPnLUSD, summary.TotalInvestedUSD)
 	return summary
+}
+
+func AddInvestmentStats(progress []GoalProgress, purchases []Purchase, usdToRub RatePoint) []GoalProgress {
+	byGoal := make(map[string][]Purchase)
+	for _, purchase := range purchases {
+		byGoal[purchase.GoalID] = append(byGoal[purchase.GoalID], purchase)
+	}
+
+	result := make([]GoalProgress, len(progress))
+	copy(result, progress)
+	for i := range result {
+		result[i].Investment = BuildInvestmentStats(result[i], byGoal[result[i].Goal.ID], usdToRub)
+	}
+	return result
+}
+
+func BuildInvestmentStats(progress GoalProgress, purchases []Purchase, usdToRub RatePoint) InvestmentStats {
+	stats := InvestmentStats{
+		PurchaseCount:   len(purchases),
+		CurrentValueUSD: progress.CurrentUSD,
+		CurrentValueRUB: progress.CurrentRUB,
+	}
+
+	for _, purchase := range purchases {
+		stats.TotalPurchasedCoins += purchase.AmountCoins
+		stats.TotalInvestedUSD += purchase.AmountCoins*purchase.PriceUSD + purchase.FeeUSD
+	}
+
+	if stats.TotalPurchasedCoins > 0 {
+		stats.AverageEntryUSD = stats.TotalInvestedUSD / stats.TotalPurchasedCoins
+	}
+	if usdToRub.Value > 0 {
+		stats.TotalInvestedRUB = stats.TotalInvestedUSD * usdToRub.Value
+	}
+	if stats.TotalInvestedUSD > 0 {
+		stats.UnrealizedPnLUSD = stats.CurrentValueUSD - stats.TotalInvestedUSD
+		stats.UnrealizedPnLRUB = stats.CurrentValueRUB - stats.TotalInvestedRUB
+		stats.UnrealizedPnLPercent = signedPercent(stats.UnrealizedPnLUSD, stats.TotalInvestedUSD)
+	}
+
+	return stats
 }
 
 func boundedPercent(current, target float64) float64 {
@@ -76,4 +122,11 @@ func maxFloat(a, b float64) float64 {
 		return a
 	}
 	return b
+}
+
+func signedPercent(delta, base float64) float64 {
+	if base <= 0 {
+		return 0
+	}
+	return (delta / base) * 100
 }
