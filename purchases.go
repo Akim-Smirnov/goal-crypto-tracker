@@ -105,6 +105,24 @@ func (s *PurchaseStore) Delete(id string) error {
 	return appError(404, "purchase not found")
 }
 
+func (s *PurchaseStore) DeleteByGoalID(goalID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	filtered := s.purchases[:0]
+	for _, purchase := range s.purchases {
+		if purchase.GoalID != goalID {
+			filtered = append(filtered, purchase)
+		}
+	}
+	if len(filtered) == len(s.purchases) {
+		return nil
+	}
+
+	s.purchases = filtered
+	return s.saveLocked()
+}
+
 func (s *PurchaseStore) load() error {
 	file, err := os.Open(s.path)
 	if errors.Is(err, os.ErrNotExist) {

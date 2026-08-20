@@ -192,6 +192,35 @@ func TestPurchaseHandlersRejectUnknownGoal(t *testing.T) {
 	}
 }
 
+func TestDeleteGoalRemovesRelatedPurchases(t *testing.T) {
+	server := newTestServer(t)
+	goal := createTestGoal(t, server, Goal{
+		Ticker:       "MNT",
+		TargetType:   TargetTypeCoinAmount,
+		TargetAmount: 10000,
+	})
+	_, err := server.purchases.Create(Purchase{
+		GoalID:      goal.ID,
+		Ticker:      "MNT",
+		AmountCoins: 10,
+		PriceUSD:    0.5,
+	})
+	if err != nil {
+		t.Fatalf("Create purchase: %v", err)
+	}
+
+	response := performJSONRequest(t, server, http.MethodDelete, "/api/goals/"+goal.ID, nil)
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("delete status = %d, want %d", response.Code, http.StatusNoContent)
+	}
+	if server.store.Exists(goal.ID) {
+		t.Fatal("expected goal to be deleted")
+	}
+	if got := len(server.purchases.List(goal.ID)); got != 0 {
+		t.Fatalf("related purchases = %d, want 0", got)
+	}
+}
+
 func TestSearchCoinsHandlerIgnoresShortQuery(t *testing.T) {
 	server := newTestServer(t)
 

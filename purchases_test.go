@@ -51,6 +51,36 @@ func TestPurchaseStoreCreateListUpdateDelete(t *testing.T) {
 	}
 }
 
+func TestPurchaseStoreDeleteByGoalID(t *testing.T) {
+	store, err := NewPurchaseStore(t.TempDir() + "/purchases.json")
+	if err != nil {
+		t.Fatalf("NewPurchaseStore: %v", err)
+	}
+
+	first, err := store.Create(Purchase{GoalID: "goal-1", Ticker: "MNT", AmountCoins: 100, PriceUSD: 0.5})
+	if err != nil {
+		t.Fatalf("Create first: %v", err)
+	}
+	second, err := store.Create(Purchase{GoalID: "goal-2", Ticker: "BTC", AmountCoins: 0.1, PriceUSD: 100000})
+	if err != nil {
+		t.Fatalf("Create second: %v", err)
+	}
+
+	if err := store.DeleteByGoalID(first.GoalID); err != nil {
+		t.Fatalf("DeleteByGoalID: %v", err)
+	}
+	if got := len(store.List(first.GoalID)); got != 0 {
+		t.Fatalf("deleted goal purchases = %d, want 0", got)
+	}
+	remaining := store.List(second.GoalID)
+	if len(remaining) != 1 {
+		t.Fatalf("remaining purchases = %d, want 1", len(remaining))
+	}
+	if remaining[0].ID != second.ID {
+		t.Fatalf("remaining id = %q, want %q", remaining[0].ID, second.ID)
+	}
+}
+
 func TestBuildInvestmentStats(t *testing.T) {
 	progress := GoalProgress{
 		Price: PricePoint{PriceUSD: 2},

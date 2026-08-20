@@ -79,7 +79,15 @@ func (s *Server) handleDeleteGoal(w http.ResponseWriter, r *http.Request) {
 		writeError(w, appError(400, "goal id is required"))
 		return
 	}
+	if !s.store.Exists(id) {
+		writeError(w, appError(404, "goal not found"))
+		return
+	}
 
+	if err := s.purchases.DeleteByGoalID(id); err != nil {
+		writeError(w, err)
+		return
+	}
 	if err := s.store.Delete(id); err != nil {
 		writeError(w, err)
 		return
