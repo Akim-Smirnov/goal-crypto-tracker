@@ -1,5 +1,6 @@
 const state = {
   dashboard: null,
+  purchases: [],
   loading: false,
   searchTimer: null,
   searchController: null,
@@ -7,6 +8,7 @@ const state = {
 
 const elements = {
   form: document.querySelector("#goal-form"),
+  purchaseForm: document.querySelector("#purchase-form"),
   formTitle: document.querySelector("#form-title"),
   goalId: document.querySelector("#goal-id"),
   coinSearch: document.querySelector("#coin-search"),
@@ -20,6 +22,13 @@ const elements = {
   targetAmount: document.querySelector("#target-amount"),
   currentAmount: document.querySelector("#current-amount"),
   note: document.querySelector("#note"),
+  purchaseGoal: document.querySelector("#purchase-goal"),
+  purchaseAmount: document.querySelector("#purchase-amount"),
+  purchasePrice: document.querySelector("#purchase-price"),
+  purchaseFee: document.querySelector("#purchase-fee"),
+  purchaseDate: document.querySelector("#purchase-date"),
+  purchaseNote: document.querySelector("#purchase-note"),
+  purchaseList: document.querySelector("#purchase-list"),
   cancelEdit: document.querySelector("#cancel-edit-button"),
   refresh: document.querySelector("#refresh-button"),
   list: document.querySelector("#goals-list"),
@@ -30,6 +39,10 @@ const elements = {
   summaryRemainingRub: document.querySelector("#summary-remaining-rub"),
   summaryProgress: document.querySelector("#summary-progress"),
   summaryCount: document.querySelector("#summary-count"),
+  summaryInvested: document.querySelector("#summary-invested"),
+  summaryInvestedRub: document.querySelector("#summary-invested-rub"),
+  summaryPnl: document.querySelector("#summary-pnl"),
+  summaryPnlRub: document.querySelector("#summary-pnl-rub"),
   summaryRate: document.querySelector("#summary-rate"),
   summaryUpdated: document.querySelector("#summary-updated"),
 };
@@ -37,6 +50,11 @@ const elements = {
 elements.form.addEventListener("submit", async (event) => {
   event.preventDefault();
   await saveGoal();
+});
+
+elements.purchaseForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  await savePurchase();
 });
 
 elements.coinSearch.addEventListener("input", () => {
@@ -52,6 +70,7 @@ elements.coinSearch.addEventListener("input", () => {
 
 elements.cancelEdit.addEventListener("click", resetForm);
 elements.refresh.addEventListener("click", () => loadDashboard());
+elements.purchaseDate.value = todayInputValue();
 
 loadDashboard();
 
@@ -60,16 +79,67 @@ async function loadDashboard() {
   renderStatus("Обновляю данные...");
 
   try {
-    const response = await fetch("/api/dashboard");
-    if (!response.ok) {
-      throw new Error(await readAPIError(response));
+    const [dashboardResponse, purchasesResponse] = await Promise.all([
+      fetch("/api/dashboard"),
+      fetch("/api/purchases"),
+    ]);
+    if (!dashboardResponse.ok) {
+      throw new Error(await readAPIError(dashboardResponse));
     }
-    state.dashboard = await response.json();
+    if (!purchasesResponse.ok) {
+      throw new Error(await readAPIError(purchasesResponse));
+    }
+    state.dashboard = await dashboardResponse.json();
+    state.purchases = await purchasesResponse.json();
     renderDashboard();
   } catch (error) {
     renderStatus(`Ошибка: ${error.message}`);
   } finally {
     state.loading = false;
+  }
+}
+
+async function savePurchase() {
+  const goal = findGoalById(elements.purchaseGoal.value);
+  const payload = {
+    goalId: elements.purchaseGoal.value,
+    ticker: goal?.ticker || "",
+    amountCoins: Number(elements.purchaseAmount.value),
+    priceUsd: Number(elements.purchasePrice.value),
+    feeUsd: Number(elements.purchaseFee.value || 0),
+    purchasedAt: new Date(`${elements.purchaseDate.value}T00:00:00`).toISOString(),
+    note: elements.purchaseNote.value,
+  };
+
+  try {
+    const response = await fetch("/api/purchases", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      throw new Error(await readAPIError(response));
+    }
+    resetPurchaseForm();
+    await loadDashboard();
+  } catch (error) {
+    renderStatus(`Не удалось добавить покупку: ${error.message}`);
+  }
+}
+
+async function deletePurchase(id) {
+  if (!confirm("Удалить покупку?")) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/purchases/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) {
+      throw new Error(await readAPIError(response));
+    }
+    await loadDashboard();
+  } catch (error) {
+    renderStatus(`Не удалось удалить покупку: ${error.message}`);
   }
 }
 
@@ -179,6 +249,11 @@ function resetForm() {
   hideSearchResults();
 }
 
+function resetPurchaseForm() {
+  elements.purchaseForm.reset();
+  elements.purchaseDate.value = todayInputValue();
+}
+
 function selectCoin(result) {
   elements.ticker.value = result.ticker || "";
   elements.name.value = result.name || "";
@@ -201,6 +276,12 @@ function renderDashboard() {
   elements.summaryRemainingRub.textContent = formatRUB(dashboard.summary.totalRemainingRub);
   elements.summaryProgress.textContent = formatPercent(dashboard.summary.averageProgress);
   elements.summaryCount.textContent = `${dashboard.summary.trackedGoalsCount} целей`;
+  elements.summaryInvested.textContent = formatUSD(dashboard.summary.totalInvestedUsd);
+  elements.summaryInvestedRub.textContent = formatRUB(dashboard.summary.totalInvestedRub);
+  elements.summaryPnl.textContent = formatSignedUSD(dashboard.summary.totalPnlUsd);
+  elements.summaryPnl.className = pnlClass(dashboard.summary.totalPnlUsd);
+  elements.summaryPnlRub.textContent = `${formatSignedRUB(dashboard.summary.totalPnlRub)} · ${formatSignedPercent(dashboard.summary.totalPnlPercent)}`;
+  elements.summaryPnlRub.className = pnlClass(dashboard.summary.totalPnlUsd);
   elements.summaryRate.textContent = formatRUB(dashboard.usdToRub.value);
   elements.summaryUpdated.textContent = dashboard.usdToRub.updatedAt
     ? `${dashboard.usdToRub.source || "Курс"}: ${formatDate(dashboard.usdToRub.updatedAt)}`
@@ -216,9 +297,12 @@ function renderDashboard() {
 
   if (dashboard.goals.length === 0) {
     elements.list.innerHTML = `<div class="empty-state">Добавь первую цель слева, например MNT на 10 000 монет.</div>`;
+    renderGoalOptions([]);
+    renderPurchases();
     return;
   }
 
+  renderGoalOptions(dashboard.goals);
   elements.list.innerHTML = dashboard.goals.map(renderGoal).join("");
   elements.list.querySelectorAll("[data-edit]").forEach((button) => {
     button.addEventListener("click", () => editGoal(button.dataset.edit));
@@ -226,6 +310,30 @@ function renderDashboard() {
   elements.list.querySelectorAll("[data-delete]").forEach((button) => {
     button.addEventListener("click", () => deleteGoal(button.dataset.delete));
   });
+  renderPurchases();
+}
+
+function renderGoalOptions(goals) {
+  const selected = elements.purchaseGoal.value;
+  elements.purchaseGoal.innerHTML = goals.map((item) => {
+    const goal = item.goal;
+    return `<option value="${escapeHTML(goal.id)}">${escapeHTML(goal.ticker)} · ${escapeHTML(goal.name || goal.ticker)}</option>`;
+  }).join("");
+
+  if (goals.length === 0) {
+    elements.purchaseGoal.innerHTML = `<option value="">Сначала добавь цель</option>`;
+    elements.purchaseForm.querySelectorAll("input, textarea, button").forEach((item) => {
+      item.disabled = item.type !== "submit" ? false : true;
+    });
+    return;
+  }
+
+  elements.purchaseForm.querySelectorAll("input, textarea, button").forEach((item) => {
+    item.disabled = false;
+  });
+  if (selected && findGoalById(selected)) {
+    elements.purchaseGoal.value = selected;
+  }
 }
 
 function renderSearchResults(results) {
@@ -262,6 +370,7 @@ function hideSearchResults() {
 
 function renderGoal(item) {
   const goal = item.goal;
+  const investment = item.investment || {};
   const sourceLabel = item.price.source
     ? `${item.price.source}${item.price.stale ? " · кеш" : ""}`
     : "нет цены";
@@ -270,6 +379,7 @@ function renderGoal(item) {
     : `${formatCoin(item.targetCoins)} ${goal.ticker}`;
   const title = escapeHTML(goal.name || goal.ticker);
   const warning = item.calculationWarning || item.price.unavailableReason;
+  const pnlValue = investment.unrealizedPnlUsd || 0;
 
   return `
     <article class="goal-item">
@@ -320,8 +430,57 @@ function renderGoal(item) {
           <strong>${formatUSD(item.remainingUsd)} / ${formatRUB(item.remainingRub)}</strong>
         </div>
       </div>
+
+      <div class="goal-stats investment-stats">
+        <div class="stat">
+          <span>Вложено</span>
+          <strong>${formatUSD(investment.totalInvestedUsd)} / ${formatRUB(investment.totalInvestedRub)}</strong>
+        </div>
+        <div class="stat">
+          <span>Средняя цена</span>
+          <strong>${formatUSD(investment.averageEntryUsd)}</strong>
+        </div>
+        <div class="stat">
+          <span>PnL</span>
+          <strong class="${pnlClass(pnlValue)}">${formatSignedUSD(pnlValue)} · ${formatSignedPercent(investment.unrealizedPnlPercent)}</strong>
+        </div>
+        <div class="stat">
+          <span>Покупки</span>
+          <strong>${investment.purchaseCount || 0} / ${formatCoin(investment.totalPurchasedCoins)} ${escapeHTML(goal.ticker)}</strong>
+        </div>
+      </div>
     </article>
   `;
+}
+
+function renderPurchases() {
+  if (!Array.isArray(state.purchases) || state.purchases.length === 0) {
+    elements.purchaseList.innerHTML = `<div class="empty-state compact">Покупок пока нет.</div>`;
+    return;
+  }
+
+  const purchases = [...state.purchases]
+    .sort((left, right) => new Date(right.purchasedAt) - new Date(left.purchasedAt))
+    .slice(0, 12);
+
+  elements.purchaseList.innerHTML = purchases.map((purchase) => `
+    <article class="purchase-item">
+      <div>
+        <strong>${escapeHTML(purchase.ticker)} · ${formatCoin(purchase.amountCoins)}</strong>
+        <span>${formatUSD(purchase.priceUsd)} · ${formatDate(purchase.purchasedAt)}</span>
+        ${purchase.note ? `<p>${escapeHTML(purchase.note)}</p>` : ""}
+      </div>
+      <button class="icon-button danger" data-delete-purchase="${escapeHTML(purchase.id)}" title="Удалить покупку" type="button">×</button>
+    </article>
+  `).join("");
+
+  elements.purchaseList.querySelectorAll("[data-delete-purchase]").forEach((button) => {
+    button.addEventListener("click", () => deletePurchase(button.dataset.deletePurchase));
+  });
+}
+
+function findGoalById(id) {
+  return state.dashboard?.goals.find((item) => item.goal.id === id)?.goal || null;
 }
 
 function renderStatus(message) {
@@ -353,6 +512,16 @@ function formatRUB(value) {
   }).format(value || 0);
 }
 
+function formatSignedUSD(value) {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${formatUSD(value)}`;
+}
+
+function formatSignedRUB(value) {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${formatRUB(value)}`;
+}
+
 function formatCoin(value) {
   return new Intl.NumberFormat("ru-RU", {
     maximumFractionDigits: value >= 1 ? 4 : 8,
@@ -361,6 +530,11 @@ function formatCoin(value) {
 
 function formatPercent(value) {
   return `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(value || 0)}%`;
+}
+
+function formatSignedPercent(value) {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${formatPercent(value)}`;
 }
 
 function formatDate(value) {
@@ -385,4 +559,18 @@ function escapeHTML(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function pnlClass(value) {
+  if (value > 0) {
+    return "pnl-positive";
+  }
+  if (value < 0) {
+    return "pnl-negative";
+  }
+  return "";
+}
+
+function todayInputValue() {
+  return new Date().toISOString().slice(0, 10);
 }

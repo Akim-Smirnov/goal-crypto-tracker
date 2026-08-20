@@ -33,6 +33,16 @@
           <small id="summary-count">0 целей</small>
         </article>
         <article class="metric">
+          <span>Вложено</span>
+          <strong id="summary-invested">$0</strong>
+          <small id="summary-invested-rub">0 ₽</small>
+        </article>
+        <article class="metric">
+          <span>PnL</span>
+          <strong id="summary-pnl">$0</strong>
+          <small id="summary-pnl-rub">0 ₽</small>
+        </article>
+        <article class="metric">
           <span>USD/RUB</span>
           <strong id="summary-rate">0 ₽</strong>
           <small id="summary-updated">нет данных</small>
@@ -40,71 +50,120 @@
       </section>
 
       <section class="workspace">
-        <form class="goal-form" id="goal-form">
-          <input id="goal-id" type="hidden" />
-          <div class="form-header">
-            <h2 id="form-title">Новая цель</h2>
-            <button class="ghost-button hidden" id="cancel-edit-button" type="button">Сбросить</button>
-          </div>
+        <aside class="side-stack">
+          <form class="goal-form" id="goal-form">
+            <input id="goal-id" type="hidden" />
+            <div class="form-header">
+              <h2 id="form-title">Новая цель</h2>
+              <button class="ghost-button hidden" id="cancel-edit-button" type="button">Сбросить</button>
+            </div>
 
-          <label>
-            Поиск монеты
-            <input id="coin-search" autocomplete="off" placeholder="Например: MNT, BTC, Mantle" />
-          </label>
-          <div class="search-results hidden" id="coin-search-results"></div>
-
-          <label>
-            Тикер
-            <input id="ticker" maxlength="16" placeholder="MNT" required />
-          </label>
-
-          <label>
-            Название
-            <input id="name" placeholder="Mantle" />
-          </label>
-
-          <div class="form-grid">
             <label>
-              CoinGecko ID
-              <input id="coin-gecko-id" placeholder="mantle" />
+              Поиск монеты
+              <input id="coin-search" autocomplete="off" placeholder="Например: MNT, BTC, Mantle" />
+            </label>
+            <div class="search-results hidden" id="coin-search-results"></div>
+
+            <label>
+              Тикер
+              <input id="ticker" maxlength="16" placeholder="MNT" required />
             </label>
 
             <label>
-              CoinPaprika ID
-              <input id="coin-paprika-id" placeholder="mnt-mantle" />
+              Название
+              <input id="name" placeholder="Mantle" />
             </label>
-          </div>
 
-          <label>
-            Торговая пара
-            <input id="market-symbol" placeholder="MNT-USDT" />
-          </label>
+            <div class="form-grid">
+              <label>
+                CoinGecko ID
+                <input id="coin-gecko-id" placeholder="mantle" />
+              </label>
 
-          <label>
-            Тип цели
-            <select id="target-type">
-              <option value="coin_amount">Количество монет</option>
-              <option value="money_amount">Сумма в USD</option>
-            </select>
-          </label>
+              <label>
+                CoinPaprika ID
+                <input id="coin-paprika-id" placeholder="mnt-mantle" />
+              </label>
+            </div>
 
-          <label>
-            Цель
-            <input id="target-amount" min="0" step="any" type="number" placeholder="10000" required />
-          </label>
+            <label>
+              Торговая пара
+              <input id="market-symbol" placeholder="MNT-USDT" />
+            </label>
 
-          <label>
-            Уже есть монет
-            <input id="current-amount" min="0" step="any" type="number" placeholder="2400" required />
-          </label>
+            <label>
+              Тип цели
+              <select id="target-type">
+                <option value="coin_amount">Количество монет</option>
+                <option value="money_amount">Сумма в USD</option>
+              </select>
+            </label>
 
-          <label>
-            Заметка
-            <textarea id="note" rows="3" placeholder="Например: долгосрочная цель"></textarea>
-          </label>
+            <label>
+              Цель
+              <input id="target-amount" min="0" step="any" type="number" placeholder="10000" required />
+            </label>
 
-          <button class="primary-button wide" type="submit">Сохранить цель</button>
-        </form>
+            <label>
+              Уже есть монет
+              <input id="current-amount" min="0" step="any" type="number" placeholder="2400" required />
+            </label>
+
+            <label>
+              Заметка
+              <textarea id="note" rows="3" placeholder="Например: долгосрочная цель"></textarea>
+            </label>
+
+            <button class="primary-button wide" type="submit">Сохранить цель</button>
+          </form>
+
+          <form class="purchase-form" id="purchase-form">
+            <div class="form-header">
+              <h2>Новая покупка</h2>
+            </div>
+
+            <label>
+              Цель
+              <select id="purchase-goal" required></select>
+            </label>
+
+            <div class="form-grid">
+              <label>
+                Монет куплено
+                <input id="purchase-amount" min="0" step="any" type="number" placeholder="250" required />
+              </label>
+
+              <label>
+                Цена за монету, USD
+                <input id="purchase-price" min="0" step="any" type="number" placeholder="0.45" required />
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <label>
+                Комиссия, USD
+                <input id="purchase-fee" min="0" step="any" type="number" placeholder="0" />
+              </label>
+
+              <label>
+                Дата покупки
+                <input id="purchase-date" type="date" required />
+              </label>
+            </div>
+
+            <label>
+              Заметка
+              <textarea id="purchase-note" rows="2" placeholder="Например: DCA"></textarea>
+            </label>
+
+            <button class="primary-button wide" type="submit">Добавить покупку</button>
+          </form>
+
+          <section class="purchases-panel" aria-labelledby="purchases-title">
+            <h2 id="purchases-title">Покупки</h2>
+            <div class="purchase-list" id="purchase-list"></div>
+          </section>
+        </aside>
 
         <section class="goals-panel" aria-labelledby="goals-title">
           <div class="panel-header">

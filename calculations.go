@@ -85,9 +85,7 @@ func AddInvestmentStats(progress []GoalProgress, purchases []Purchase, usdToRub 
 
 func BuildInvestmentStats(progress GoalProgress, purchases []Purchase, usdToRub RatePoint) InvestmentStats {
 	stats := InvestmentStats{
-		PurchaseCount:   len(purchases),
-		CurrentValueUSD: progress.CurrentUSD,
-		CurrentValueRUB: progress.CurrentRUB,
+		PurchaseCount: len(purchases),
 	}
 
 	for _, purchase := range purchases {
@@ -95,6 +93,10 @@ func BuildInvestmentStats(progress GoalProgress, purchases []Purchase, usdToRub 
 		stats.TotalInvestedUSD += purchase.AmountCoins*purchase.PriceUSD + purchase.FeeUSD
 	}
 
+	stats.CurrentValueUSD = stats.TotalPurchasedCoins * progress.Price.PriceUSD
+	if usdToRub.Value > 0 {
+		stats.CurrentValueRUB = stats.CurrentValueUSD * usdToRub.Value
+	}
 	if stats.TotalPurchasedCoins > 0 {
 		stats.AverageEntryUSD = stats.TotalInvestedUSD / stats.TotalPurchasedCoins
 	}

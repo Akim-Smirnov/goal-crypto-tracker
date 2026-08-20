@@ -53,8 +53,7 @@ func TestPurchaseStoreCreateListUpdateDelete(t *testing.T) {
 
 func TestBuildInvestmentStats(t *testing.T) {
 	progress := GoalProgress{
-		CurrentUSD: 300,
-		CurrentRUB: 27000,
+		Price: PricePoint{PriceUSD: 2},
 	}
 	purchases := []Purchase{
 		{AmountCoins: 100, PriceUSD: 1, FeeUSD: 2},

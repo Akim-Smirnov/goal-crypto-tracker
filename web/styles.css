@@ -10,6 +10,7 @@
   --accent-soft: #dff3ed;
   --warn: #9b5b00;
   --danger: #a53636;
+  --success: #137a4b;
   --shadow: 0 12px 30px rgba(24, 35, 48, 0.08);
 }
 
@@ -114,7 +115,7 @@ h2 {
 
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -149,7 +150,14 @@ h2 {
   align-items: start;
 }
 
+.side-stack {
+  display: grid;
+  gap: 18px;
+}
+
 .goal-form,
+.purchase-form,
+.purchases-panel,
 .goals-panel {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -157,7 +165,9 @@ h2 {
   box-shadow: var(--shadow);
 }
 
-.goal-form {
+.goal-form,
+.purchase-form,
+.purchases-panel {
   display: grid;
   gap: 14px;
   padding: 18px;
@@ -367,6 +377,14 @@ textarea:focus {
   color: var(--danger);
 }
 
+.pnl-positive {
+  color: var(--success);
+}
+
+.pnl-negative {
+  color: var(--danger);
+}
+
 .progress-track {
   height: 12px;
   overflow: hidden;
@@ -385,6 +403,10 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+}
+
+.investment-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .stat {
@@ -414,6 +436,43 @@ textarea:focus {
   text-align: center;
 }
 
+.compact {
+  padding: 16px 0 0;
+}
+
+.purchase-list {
+  display: grid;
+  gap: 10px;
+}
+
+.purchase-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+  padding: 12px;
+}
+
+.purchase-item strong,
+.purchase-item span,
+.purchase-item p {
+  display: block;
+}
+
+.purchase-item span,
+.purchase-item p {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.purchase-item p {
+  margin-top: 4px;
+}
+
 @media (max-width: 980px) {
   .metrics,
   .workspace,
@@ -422,6 +481,10 @@ textarea:focus {
   }
 
   .goal-form {
+    grid-column: auto;
+  }
+
+  .side-stack {
     grid-column: 1 / -1;
   }
 
